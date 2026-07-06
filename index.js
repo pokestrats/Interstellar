@@ -10,6 +10,32 @@ const server = http.createServer()
 const app = express(server)
 const bareServer = createBareServer('/o/')
 const PORT = process.env.PORT || 8080
+const proxyHeaders = config.proxyHeaders || {}
+
+const setHeader = (headers, name, value) => {
+  for (const header of Object.keys(headers)) {
+    if (header.toLowerCase() === name.toLowerCase()) {
+      delete headers[header]
+    }
+  }
+
+  headers[name] = value
+}
+
+const setProxyHeaders = (req) => {
+  if (!Object.keys(proxyHeaders).length || !req.headers['x-bare-headers']) return
+
+  try {
+    const headers = JSON.parse(req.headers['x-bare-headers'])
+    for (const [name, value] of Object.entries(proxyHeaders)) {
+      setHeader(headers, name, value)
+    }
+    req.headers['x-bare-headers'] = JSON.stringify(headers)
+  } catch {
+    // Let the Bare server report invalid protocol headers normally.
+  }
+}
+
 if (config.challenge) {
   console.log('Password protection is enabled. Usernames are: ' + Object.keys(config.users))
   console.log('Passwords are: ' + Object.values(config.users))
@@ -61,7 +87,9 @@ const fetchData = async (req, res, next, baseUrls) => {
     let asset
 
     for (const target of reqTarget) {
-      asset = await fetch(target)
+      asset = await fetch(target, {
+        headers: Object.keys(proxyHeaders).length ? proxyHeaders : undefined,
+      })
       if (asset.ok) {
         data = await asset.arrayBuffer()
         break
@@ -81,6 +109,7 @@ const fetchData = async (req, res, next, baseUrls) => {
 
 server.on('request', (req, res) => {
   if (bareServer.shouldRoute(req)) {
+    setProxyHeaders(req)
     bareServer.routeRequest(req, res)
   } else {
     app(req, res)
