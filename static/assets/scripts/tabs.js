@@ -1,3 +1,5 @@
+let shouldShowEruda = false
+
 document.addEventListener('DOMContentLoaded', function (event) {
   const addTabButton = document.getElementById('add-tab')
   const tabList = document.getElementById('tab-list')
@@ -70,6 +72,9 @@ document.addEventListener('DOMContentLoaded', function (event) {
     newIframe.addEventListener('load', () => {
       const title = newIframe.contentDocument.title
       tabTitle.textContent = title
+      if (newIframe.classList.contains('active') && shouldShowEruda) {
+        setTimeout(openEruda, 250)
+      }
     })
 
     tabCounter++
@@ -191,26 +196,119 @@ function goForward() {
   const activeIframe = iframes.find((iframe) => iframe.classList.contains('active'))
   activeIframe.contentWindow.history.forward()
 }
-function erudaToggle() {
+
+function sendEscapeKey() {
   const iframeContainer = document.getElementById('iframe-container')
   const iframes = Array.from(iframeContainer.querySelectorAll('iframe'))
   const activeIframe = iframes.find((iframe) => iframe.classList.contains('active'))
 
-  const erudaWindow = activeIframe.contentWindow
-  const erudaDocument = activeIframe.contentDocument
+  if (!activeIframe) return
+
+  let frameWindow
+  let frameDocument
+
+  try {
+    frameWindow = activeIframe.contentWindow
+    frameDocument = activeIframe.contentDocument
+  } catch (_error) {
+    return
+  }
+
+  if (!frameWindow || !frameDocument) return
+
+  activeIframe.focus()
+  frameWindow.focus()
+
+  const eventOptions = {
+    key: 'Escape',
+    code: 'Escape',
+    keyCode: 27,
+    which: 27,
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+  }
+  const target = frameDocument.activeElement || frameDocument.body || frameDocument
+
+  target.dispatchEvent(new KeyboardEvent('keydown', eventOptions))
+  target.dispatchEvent(new KeyboardEvent('keyup', eventOptions))
+  frameWindow.dispatchEvent(new KeyboardEvent('keydown', eventOptions))
+  frameWindow.dispatchEvent(new KeyboardEvent('keyup', eventOptions))
+}
+const ERUDA_CDN_URL = 'https://cdn.jsdelivr.net/npm/eruda'
+
+function getErudaUrl() {
+  if (!window.__uv$config?.encodeUrl) return ERUDA_CDN_URL
+
+  const dyValue = localStorage.getItem('dy')
+  const prefix = dyValue === 'true' || dyValue === 'auto' ? '/a/q/' : '/a/'
+  return prefix + window.__uv$config.encodeUrl(ERUDA_CDN_URL)
+}
+
+function loadEruda(erudaWindow, erudaDocument, url = getErudaUrl()) {
+  const script = erudaDocument.createElement('script')
+  script.src = url
+  script.dataset.erudaLoader = 'true'
+  script.onload = function () {
+    if (!erudaWindow.eruda) return
+    erudaWindow.eruda.init()
+    erudaWindow.eruda.show()
+  }
+  script.onerror = function () {
+    if (url === ERUDA_CDN_URL) return
+    script.remove()
+    loadEruda(erudaWindow, erudaDocument, ERUDA_CDN_URL)
+  }
+  erudaDocument.head.appendChild(script)
+}
+
+function getActiveFrameContext() {
+  const iframeContainer = document.getElementById('iframe-container')
+  const iframes = Array.from(iframeContainer.querySelectorAll('iframe'))
+  const activeIframe = iframes.find((iframe) => iframe.classList.contains('active'))
+
+  if (!activeIframe) return
+
+  try {
+    return {
+      erudaWindow: activeIframe.contentWindow,
+      erudaDocument: activeIframe.contentDocument,
+    }
+  } catch (_error) {
+    return
+  }
+}
+
+function openEruda() {
+  const frameContext = getActiveFrameContext()
+  if (!frameContext) return
+
+  const { erudaWindow, erudaDocument } = frameContext
 
   if (!erudaWindow || !erudaDocument) return
 
   if (erudaWindow.eruda?._isInit) {
+    erudaWindow.eruda.show()
+  } else if (erudaDocument.querySelector('script[data-eruda-loader="true"]')) {
+    erudaWindow.eruda?.show()
+  } else {
+    loadEruda(erudaWindow, erudaDocument)
+  }
+}
+
+function erudaToggle() {
+  const frameContext = getActiveFrameContext()
+  if (!frameContext) return
+
+  const { erudaWindow, erudaDocument } = frameContext
+
+  if (!erudaWindow || !erudaDocument) return
+
+  if (erudaWindow.eruda?._isInit) {
+    shouldShowEruda = false
     erudaWindow.eruda.destroy()
   } else {
-    let script = erudaDocument.createElement('script')
-    script.src = 'https://cdn.jsdelivr.net/npm/eruda'
-    script.onload = function () {
-      if (!erudaWindow) return
-      erudaWindow.eruda.init()
-      erudaWindow.eruda.show()
-    }
-    erudaWindow.document?.head?.appendChild(script) || erudaDocument.head.appendChild(script)
+    shouldShowEruda = true
+    openEruda()
   }
 }

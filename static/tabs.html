@@ -34,6 +34,9 @@
         <button title="nav-button" id="nav-button" onclick="reload()">
           <i class="fa-solid fa-rotate-right"></i>
         </button>
+        <button title="send-escape" id="nav-button" onclick="sendEscapeKey()">
+          <i class="fa-solid fa-keyboard"></i>
+        </button>
         <button title="nav-button" id="nav-button" onclick="erudaToggle()">
           <i class="fa-solid fa-code"></i>
         </button>
@@ -79,7 +82,7 @@
         )
         var dy = localStorage.getItem('dy')
 
-        if (dy === 'true' || 'auto') {
+        if (dy === 'true' || dy === 'auto') {
           activeIframe.src = '/a/q/' + ('GoUrl', __uv$config.encodeUrl(url))
         } else {
           activeIframe.src = '/a/' + ('GoUrl', __uv$config.encodeUrl(url))

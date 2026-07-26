@@ -1,4 +1,5 @@
 const iframe = document.getElementById('ifra')
+let shouldShowEruda = false
 
 if (navigator.userAgent.includes('Chrome')) {
   window.addEventListener('resize', function () {
@@ -51,6 +52,10 @@ function iframeLoad() {
       localStorage.setItem('decoded', decodeXor(website))
     }
   }
+
+  if (shouldShowEruda) {
+    setTimeout(openEruda, 250)
+  }
 }
 
 // Reload
@@ -86,26 +91,112 @@ function popout() {
     newWindow.document.body.appendChild(newIframe)
   }
 }
-// Eruda
-function erudaToggle() {
+
+function sendEscapeKey() {
   if (!iframe) return
 
-  const erudaWindow = iframe.contentWindow
-  const erudaDocument = iframe.contentDocument
+  let frameWindow
+  let frameDocument
+
+  try {
+    frameWindow = iframe.contentWindow
+    frameDocument = iframe.contentDocument
+  } catch (_error) {
+    return
+  }
+
+  if (!frameWindow || !frameDocument) return
+
+  iframe.focus()
+  frameWindow.focus()
+
+  const eventOptions = {
+    key: 'Escape',
+    code: 'Escape',
+    keyCode: 27,
+    which: 27,
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+  }
+  const target = frameDocument.activeElement || frameDocument.body || frameDocument
+
+  target.dispatchEvent(new KeyboardEvent('keydown', eventOptions))
+  target.dispatchEvent(new KeyboardEvent('keyup', eventOptions))
+  frameWindow.dispatchEvent(new KeyboardEvent('keydown', eventOptions))
+  frameWindow.dispatchEvent(new KeyboardEvent('keyup', eventOptions))
+}
+// Eruda
+const ERUDA_CDN_URL = 'https://cdn.jsdelivr.net/npm/eruda'
+
+function getErudaUrl() {
+  if (!window.__uv$config?.encodeUrl) return ERUDA_CDN_URL
+
+  const dyValue = localStorage.getItem('dy')
+  const prefix = dyValue === 'true' || dyValue === 'auto' ? '/a/q/' : '/a/'
+  return prefix + window.__uv$config.encodeUrl(ERUDA_CDN_URL)
+}
+
+function loadEruda(erudaWindow, erudaDocument, url = getErudaUrl()) {
+  const script = erudaDocument.createElement('script')
+  script.src = url
+  script.dataset.erudaLoader = 'true'
+  script.onload = function () {
+    if (!erudaWindow.eruda) return
+    erudaWindow.eruda.init()
+    erudaWindow.eruda.show()
+  }
+  script.onerror = function () {
+    if (url === ERUDA_CDN_URL) return
+    script.remove()
+    loadEruda(erudaWindow, erudaDocument, ERUDA_CDN_URL)
+  }
+  erudaDocument.head.appendChild(script)
+}
+
+function getFrameContext() {
+  if (!iframe) return
+
+  try {
+    return {
+      erudaWindow: iframe.contentWindow,
+      erudaDocument: iframe.contentDocument,
+    }
+  } catch (_error) {
+    return
+  }
+}
+
+function openEruda() {
+  const frameContext = getFrameContext()
+  if (!frameContext) return
+
+  const { erudaWindow, erudaDocument } = frameContext
+  if (!erudaWindow || !erudaDocument) return
+
+  if (erudaWindow.eruda?._isInit) {
+    erudaWindow.eruda.show()
+  } else if (erudaDocument.querySelector('script[data-eruda-loader="true"]')) {
+    erudaWindow.eruda?.show()
+  } else {
+    loadEruda(erudaWindow, erudaDocument)
+  }
+}
+
+function erudaToggle() {
+  const frameContext = getFrameContext()
+  if (!frameContext) return
+
+  const { erudaWindow, erudaDocument } = frameContext
 
   if (!erudaWindow || !erudaDocument) return
 
   if (erudaWindow.eruda?._isInit) {
+    shouldShowEruda = false
     erudaWindow.eruda.destroy()
   } else {
-    let script = erudaDocument.createElement('script')
-    script.src = 'https://cdn.jsdelivr.net/npm/eruda'
-    script.onload = function () {
-      if (!erudaWindow) return
-      erudaWindow.eruda.init()
-      erudaWindow.eruda.show()
-    }
-    erudaDocument.head.appendChild(script)
+    shouldShowEruda = true
+    openEruda()
   }
 }
 // Fullscreen

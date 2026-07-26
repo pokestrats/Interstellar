@@ -13,5 +13,7 @@ const config = {
     'sec-ch-ua-mobile': '?0',
     'sec-ch-ua-platform': '"Windows"',
   },
+  proxyHeaderBlocklist: ['device-memory', 'dpr', 'viewport-width', 'rtt', 'downlink', 'ect', 'save-data'],
+  proxyHeaderBlocklistPrefixes: ['sec-ch-'],
 }
 export default config

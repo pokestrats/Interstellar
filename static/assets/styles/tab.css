@@ -68,6 +68,50 @@ body {
   transition: background-color 0.3s ease;
 }
 
+#nav-button i::before,
+#add-tab i::before {
+  display: inline-block;
+  min-width: 3.8em;
+  font-family: 'Roboto', Arial, sans-serif;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+}
+
+.fa-house::before {
+  content: 'Home';
+}
+
+.fa-expand::before {
+  content: 'Full';
+}
+
+.fa-arrow-left::before {
+  content: 'Back';
+}
+
+.fa-arrow-right::before {
+  content: 'Next';
+}
+
+.fa-rotate-right::before {
+  content: 'Reload';
+}
+
+.fa-keyboard::before {
+  content: 'Esc';
+}
+
+.fa-code::before {
+  content: 'Inspect';
+}
+
+.fa-plus::before {
+  content: 'Add';
+}
+
 #nav-button:hover {
   background-color: var(--hover-color);
 }

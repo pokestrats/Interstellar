@@ -11,6 +11,16 @@ const app = express(server)
 const bareServer = createBareServer('/o/')
 const PORT = process.env.PORT || 8080
 const proxyHeaders = config.proxyHeaders || {}
+const proxyHeaderBlocklist = new Set(config.proxyHeaderBlocklist || [])
+const proxyHeaderBlocklistPrefixes = config.proxyHeaderBlocklistPrefixes || []
+
+const shouldStripProxyHeader = (header) => {
+  const lowerHeader = header.toLowerCase()
+  return (
+    proxyHeaderBlocklist.has(lowerHeader) ||
+    proxyHeaderBlocklistPrefixes.some((prefix) => lowerHeader.startsWith(prefix))
+  )
+}
 
 const setHeader = (headers, name, value) => {
   for (const header of Object.keys(headers)) {
@@ -27,6 +37,12 @@ const setProxyHeaders = (req) => {
 
   try {
     const headers = JSON.parse(req.headers['x-bare-headers'])
+    for (const header of Object.keys(headers)) {
+      if (shouldStripProxyHeader(header)) {
+        delete headers[header]
+      }
+    }
+
     for (const [name, value] of Object.entries(proxyHeaders)) {
       setHeader(headers, name, value)
     }
@@ -50,7 +66,55 @@ if (config.challenge) {
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 app.use(cors())
+
+app.use('/sw.js', (_req, res, next) => {
+  res.setHeader('Service-Worker-Allowed', '/')
+  next()
+})
+
 app.use(express.static(path.join(__dirname, 'static')))
+
+app.get('/a/*', (req, res) => {
+  const target = JSON.stringify(req.originalUrl)
+
+  res.type('html').send(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Starting proxy</title>
+  </head>
+  <body>
+    <script>
+      (async () => {
+        const target = ${target};
+        const retryKey = 'sw-retry:' + target;
+
+        if (!('serviceWorker' in navigator)) {
+          document.body.textContent = 'Service workers are required to load this proxy page.';
+          return;
+        }
+
+        try {
+          await navigator.serviceWorker.register('/sw.js?v=4', { scope: '/a/' });
+          await navigator.serviceWorker.ready;
+
+          if (sessionStorage.getItem(retryKey)) {
+            sessionStorage.removeItem(retryKey);
+            document.body.textContent = 'The proxy service worker started, but this request still reached the server. Try reloading this tab.';
+            return;
+          } else {
+            sessionStorage.setItem(retryKey, '1');
+          }
+
+          location.replace(target);
+        } catch (error) {
+          document.body.textContent = 'Unable to start the proxy service worker: ' + error.message;
+        }
+      })();
+    </script>
+  </body>
+</html>`)
+})
 
 if (config.routes !== false) {
   const routes = [
