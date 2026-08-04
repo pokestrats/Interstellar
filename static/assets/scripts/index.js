@@ -30,10 +30,18 @@ function processUrl(value, path) {
 
   if (path) {
     location.href = path
-  } else if (dy === 'true') {
-    window.location.href = '/a/q/' + __uv$config.encodeUrl(url)
   } else {
-    window.location.href = '/a/' + __uv$config.encodeUrl(url)
+    const prefix = shouldUseDynamicProxy(url) || dy === 'true' ? '/a/q/' : '/a/'
+    window.location.href = prefix + __uv$config.encodeUrl(url)
+  }
+}
+
+function shouldUseDynamicProxy(url) {
+  try {
+    const hostname = new URL(url).hostname
+    return /(^|\.)(youtube\.com|youtu\.be|ytimg\.com|reddit\.com|redd\.it)$/.test(hostname)
+  } catch (_error) {
+    return false
   }
 }
 

@@ -13,7 +13,7 @@ window.onload = function () {
   let dyValue = localStorage.getItem('dy')
 
   if (!GoUrl.startsWith('/e/')) {
-    if (dyValue === 'true' || dyValue === 'auto') {
+    if (shouldUseDynamicProxy(decodeXor(GoUrl)) || dyValue === 'true' || dyValue === 'auto') {
       GoUrl = '/a/q/' + GoUrl
     } else {
       GoUrl = '/a/' + GoUrl
@@ -22,6 +22,15 @@ window.onload = function () {
   console.log(GoUrl)
   if (iframe) {
     iframe.src = GoUrl
+  }
+}
+
+function shouldUseDynamicProxy(url) {
+  try {
+    const hostname = new URL(url).hostname
+    return /(^|\.)(youtube\.com|youtu\.be|ytimg\.com|reddit\.com|redd\.it)$/.test(hostname)
+  } catch (_error) {
+    return false
   }
 }
 
