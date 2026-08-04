@@ -1,7 +1,7 @@
 importScripts('/dy/config.js?v=4')
 importScripts('/dy/worker.js?v=4')
 importScripts('/m/bundle.js?v=5')
-importScripts('/m/config.js?v=6')
+importScripts('/m/config.js?v=5')
 importScripts(__uv$config.sw || '/m/sw.js?v=5')
 
 const uv = new UVServiceWorker()
