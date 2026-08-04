@@ -6,13 +6,8 @@ const config = {
   },
   routes: true, // Change this to false if you just want to host a bare server.
   local: true, // Change this to false to disable local assets.
-  proxyHeaders: {
-    'User-Agent':
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-    'sec-ch-ua': '"Chromium";v="122", "Google Chrome";v="122", "Not(A:Brand";v="24"',
-    'sec-ch-ua-mobile': '?0',
-    'sec-ch-ua-platform': '"Windows"',
-  },
+  // Preserve Safari's real browser identity for services that gate games by client.
+  proxyHeaders: {},
   proxyHeaderBlocklist: ['device-memory', 'dpr', 'viewport-width', 'rtt', 'downlink', 'ect', 'save-data'],
   proxyHeaderBlocklistPrefixes: ['sec-ch-'],
 }

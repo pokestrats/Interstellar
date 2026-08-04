@@ -5,6 +5,14 @@ document.addEventListener('DOMContentLoaded', function (event) {
   const tabList = document.getElementById('tab-list')
   const iframeContainer = document.getElementById('iframe-container')
 
+  iframeContainer.addEventListener(
+    'load',
+    (event) => {
+      if (event.target instanceof HTMLIFrameElement) bindEscapeShortcut(event.target)
+    },
+    true
+  )
+
   let tabCounter = 1
 
   addTabButton.addEventListener('click', () => {
@@ -234,6 +242,31 @@ function sendEscapeKey() {
   target.dispatchEvent(new KeyboardEvent('keyup', eventOptions))
   frameWindow.dispatchEvent(new KeyboardEvent('keydown', eventOptions))
   frameWindow.dispatchEvent(new KeyboardEvent('keyup', eventOptions))
+}
+
+function bindEscapeShortcut(iframe) {
+  let frameDocument
+
+  try {
+    frameDocument = iframe.contentDocument
+  } catch (_error) {
+    return
+  }
+
+  if (!frameDocument || frameDocument.documentElement.dataset.escapeShortcutBound) return
+
+  frameDocument.documentElement.dataset.escapeShortcutBound = 'true'
+  frameDocument.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.code !== 'Backquote' || event.altKey || event.ctrlKey || event.metaKey) return
+
+      event.preventDefault()
+      event.stopPropagation()
+      sendEscapeKey()
+    },
+    true
+  )
 }
 const ERUDA_CDN_URL = 'https://cdn.jsdelivr.net/npm/eruda'
 
