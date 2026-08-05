@@ -28,7 +28,7 @@ window.onload = function () {
 function shouldUseDynamicProxy(url) {
   try {
     const hostname = new URL(url).hostname
-    return /(^|\.)(youtube\.com|youtu\.be|ytimg\.com|reddit\.com|redd\.it)$/.test(hostname)
+    return /(^|\.)(google\.com|googleusercontent\.com|gstatic\.com|youtube\.com|youtu\.be|ytimg\.com|reddit\.com|redd\.it)$/.test(hostname)
   } catch (_error) {
     return false
   }
