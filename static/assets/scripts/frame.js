@@ -12,6 +12,11 @@ window.onload = function () {
   let GoUrl = sessionStorage.getItem('GoUrl')
   let dyValue = localStorage.getItem('dy')
 
+  if (shouldOpenGoogleTopLevel(decodeXor(GoUrl))) {
+    window.location.replace('/a/q/' + GoUrl)
+    return
+  }
+
   if (!GoUrl.startsWith('/e/')) {
     if (shouldUseDynamicProxy(decodeXor(GoUrl)) || dyValue === 'true' || dyValue === 'auto') {
       GoUrl = '/a/q/' + GoUrl
@@ -22,6 +27,15 @@ window.onload = function () {
   console.log(GoUrl)
   if (iframe) {
     iframe.src = GoUrl
+  }
+}
+
+function shouldOpenGoogleTopLevel(url) {
+  try {
+    const hostname = new URL(url).hostname
+    return hostname === 'google.com' || hostname.endsWith('.google.com')
+  } catch (_error) {
+    return false
   }
 }
 

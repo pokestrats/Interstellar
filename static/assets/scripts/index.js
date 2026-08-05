@@ -28,11 +28,25 @@ function processUrl(value, path) {
   sessionStorage.setItem('GoUrl', __uv$config.encodeUrl(url))
   const dy = localStorage.getItem('dy')
 
+  if (shouldOpenGoogleTopLevel(url)) {
+    window.location.href = '/a/q/' + __uv$config.encodeUrl(url)
+    return
+  }
+
   if (path) {
     location.href = path
   } else {
     const prefix = shouldUseDynamicProxy(url) || dy === 'true' ? '/a/q/' : '/a/'
     window.location.href = prefix + __uv$config.encodeUrl(url)
+  }
+}
+
+function shouldOpenGoogleTopLevel(url) {
+  try {
+    const hostname = new URL(url).hostname
+    return hostname === 'google.com' || hostname.endsWith('.google.com')
+  } catch (_error) {
+    return false
   }
 }
 
