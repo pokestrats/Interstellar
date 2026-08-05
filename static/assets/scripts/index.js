@@ -28,11 +28,6 @@ function processUrl(value, path) {
   sessionStorage.setItem('GoUrl', __uv$config.encodeUrl(url))
   const dy = localStorage.getItem('dy')
 
-  if (shouldOpenGoogleTopLevel(url)) {
-    window.location.href = '/a/q/' + __uv$config.encodeUrl(url)
-    return
-  }
-
   if (path) {
     location.href = path
   } else {
@@ -41,19 +36,10 @@ function processUrl(value, path) {
   }
 }
 
-function shouldOpenGoogleTopLevel(url) {
-  try {
-    const hostname = new URL(url).hostname
-    return hostname === 'google.com' || hostname.endsWith('.google.com')
-  } catch (_error) {
-    return false
-  }
-}
-
 function shouldUseDynamicProxy(url) {
   try {
     const hostname = new URL(url).hostname
-    return /(^|\.)(google\.com|googleusercontent\.com|gstatic\.com|youtube\.com|youtu\.be|ytimg\.com|reddit\.com|redd\.it)$/.test(hostname)
+    return /(^|\.)(youtube\.com|youtu\.be|ytimg\.com|reddit\.com|redd\.it)$/.test(hostname)
   } catch (_error) {
     return false
   }

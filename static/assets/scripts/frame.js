@@ -12,11 +12,6 @@ window.onload = function () {
   let GoUrl = sessionStorage.getItem('GoUrl')
   let dyValue = localStorage.getItem('dy')
 
-  if (shouldOpenGoogleTopLevel(decodeXor(GoUrl))) {
-    window.location.replace('/a/q/' + GoUrl)
-    return
-  }
-
   if (!GoUrl.startsWith('/e/')) {
     if (shouldUseDynamicProxy(decodeXor(GoUrl)) || dyValue === 'true' || dyValue === 'auto') {
       GoUrl = '/a/q/' + GoUrl
@@ -30,19 +25,10 @@ window.onload = function () {
   }
 }
 
-function shouldOpenGoogleTopLevel(url) {
-  try {
-    const hostname = new URL(url).hostname
-    return hostname === 'google.com' || hostname.endsWith('.google.com')
-  } catch (_error) {
-    return false
-  }
-}
-
 function shouldUseDynamicProxy(url) {
   try {
     const hostname = new URL(url).hostname
-    return /(^|\.)(google\.com|googleusercontent\.com|gstatic\.com|youtube\.com|youtu\.be|ytimg\.com|reddit\.com|redd\.it)$/.test(hostname)
+    return /(^|\.)(youtube\.com|youtu\.be|ytimg\.com|reddit\.com|redd\.it)$/.test(hostname)
   } catch (_error) {
     return false
   }
